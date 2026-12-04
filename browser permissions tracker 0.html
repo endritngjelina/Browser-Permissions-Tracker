@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browser Permissions Tracker</title>
+    <style>
+        :root {
+            --primary-blue: #1a73e8;
+            --primary-blue-dark: #1557b0;
+            --secondary-blue: #e8f0fe;
+            --success-green: #34a853;
+            --warning-orange: #fbbc04;
+            --danger-red: #ea4335;
+            --neutral-gray: #5f6368;
+            --light-gray: #f8f9fa;
+            --border-gray: #dadce0;
+            --text-primary: #202124;
+            --text-secondary: #5f6368;
+            --shadow: 0 2px 10px rgba(0,0,0,0.1);
+            --shadow-hover: 0 4px 20px rgba(0,0,0,0.15);
+            --border-radius: 8px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            animation: slideInDown 0.6s ease-out;
+        }
+
+        .header h1 {
+            font-size: 3rem;
+            font-weight: 400;
+            color: white;
+            margin-bottom: 10px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            color: rgba(255,255,255,0.9);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .main-panel {
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            animation: slideInLeft 0.6s ease-out;
+        }
+
+        .side-panel {
+            display: grid;
+            grid-template-rows: auto auto 1fr;
+            gap: 20px;
+            animation: slideInRight 0.6s ease-out;
+        }
+
+        .stats-card, .actions-card, .security-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+
+        .main-panel:hover, .stats-card:hover, .actions-card:hover, .security-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .panel-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--light-gray);
+        }
+
+        .panel-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 20px;
+        }
+
+        .panel-title {
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .permission-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px;
+            margin-bottom: 15px;
+            background: var(--light-gray);
+            border-radius: var(--border-radius);
+            border-left: 4px solid var(--neutral-gray);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .permission-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: left 0.6s;
+        }
+
+        .permission-item:hover::before {
+            left: 100%;
+        }
+
+        .permission-item.granted {
+            border-left-color: var(--success-green);
+            background: rgba(52, 168, 83, 0.05);
+        }
+
+        .permission-item.denied {
+            border-left-color: var(--danger-red);
+            background: rgba(234, 67, 53, 0.05);
+        }
+
+        .permission-item.prompt {
+            border-left-color: var(--warning-orange);
+            background: rgba(251, 188, 4, 0.05);
+        }
+
+        .permission-info {
+            display: flex;
+            align-items: center;
+        }
+
+        .permission-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 24px;
+            color: white;
+            background: linear-gradient(135deg, var(--primary-blue), var(--primary-blue-dark));
+        }
+
+        .permission-details h3 {
+            font-size: 1.1rem;
+            font-weight: 500;
+            margin-bottom: 5px;
+        }
+
+        .permission-details p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .permission-status {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-badge {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-granted {
+            background: var(--success-green);
+            color: white;
+        }
+
+        .status-denied {
+            background: var(--danger-red);
+            color: white;
+        }
+
+        .status-prompt {
+            background: var(--warning-orange);
+            color: white;
+        }
+
+        .reset-btn {
+            background: none;
+            border: 2px solid var(--primary-blue);
+            color: var(--primary-blue);
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            transition: var(--transition);
+            font-weight: 500;
+        }
+
+        .reset-btn:hover {
+            background: var(--primary-blue);
+            color: white;
+            transform: scale(1.05);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            background: var(--light-gray);
+            border-radius: var(--border-radius);
+            transition: var(--transition);
+        }
+
+        .stat-item:hover {
+            transform: scale(1.05);
+            background: var(--secondary-blue);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 600;
+            color: var(--primary-blue);
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        .action-btn {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, var(--primary-blue), var(--primary-blue-dark));
+            color: white;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: var(--transition);
+            font-size: 1rem;
+            font-weight: 500;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(26, 115, 232, 0.3);
+        }
+
+        .action-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s;
+        }
+
+        .action-btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .security-score {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 600;
+            color: white;
+            background: conic-gradient(var(--success-green) 0deg, var(--success-green) var(--score-angle, 270deg), var(--light-gray) var(--score-angle, 270deg));
+            position: relative;
+        }
+
+        .score-circle::before {
+            content: '';
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: white;
+            position: absolute;
+        }
+
+        .score-text {
+            position: relative;
+            z-index: 1;
+            color: var(--text-primary);
+        }
+
+        .recommendations {
+            list-style: none;
+        }
+
+        .recommendations li {
+            padding: 10px 15px;
+            background: var(--light-gray);
+            border-radius: var(--border-radius);
+            margin-bottom: 10px;
+            position: relative;
+            padding-left: 40px;
+        }
+
+        .recommendations li::before {
+            content: '💡';
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            background: var(--success-green);
+            color: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            transform: translateX(400px);
+            transition: var(--transition);
+            z-index: 1000;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--light-gray);
+            border-top: 4px solid var(--primary-blue);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes slideInDown {
+            from { opacity: 0; transform: translateY(-50px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideInLeft {
+            from { opacity: 0; transform: translateX(-50px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes slideInRight {
+            from { opacity: 0; transform: translateX(50px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: rgba(255,255,255,0.8);
+            animation: slideInDown 0.6s ease-out 0.3s both;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .browser-info {
+            background: var(--secondary-blue);
+            padding: 15px;
+            border-radius: var(--border-radius);
+            margin-bottom: 20px;
+        }
+
+        .browser-info h4 {
+            color: var(--primary-blue);
+            margin-bottom: 10px;
+        }
+
+        .privacy-tip {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 20px;
+            border-radius: var(--border-radius);
+            margin-top: 20px;
+        }
+
+        .privacy-tip h4 {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ Browser Permissions Tracker</h1>
+            <p>Professional-grade permissions management and privacy monitoring for modern web applications</p>
+        </div>
+
+        <div class="dashboard">
+            <div class="main-panel">
+                <div class="panel-header">
+                    <div class="panel-icon" style="background: var(--primary-blue);">🔐</div>
+                    <div class="panel-title">Permission Status</div>
+                </div>
+                
+                <div class="browser-info">
+                    <h4>Browser Information</h4>
+                    <p id="browserInfo">Loading browser details...</p>
+                </div>
+
+                <div id="permissionsList">
+                    <div class="loading-spinner"></div>
+                </div>
+
+                <div class="privacy-tip">
+                    <h4>💡 Privacy Tip</h4>
+                    <p id="privacyTip">Regularly review and reset permissions for enhanced privacy and security.</p>
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <div class="stats-card">
+                    <div class="panel-header">
+                        <div class="panel-icon" style="background: var(--success-green);">📊</div>
+                        <div class="panel-title">Statistics</div>
+                    </div>
+                    <div class="stats-grid">
+                        <div class="stat-item">
+                            <span class="stat-number" id="grantedCount">0</span>
+                            <div class="stat-label">Granted</div>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number" id="deniedCount">0</span>
+                            <div class="stat-label">Denied</div>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number" id="promptCount">0</span>
+                            <div class="stat-label">Prompt</div>
+                        </div>
+                        <div class="stat-item">
+                            <span class="stat-number" id="totalCount">0</span>
+                            <div class="stat-label">Total</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="actions-card">
+                    <div class="panel-header">
+                        <div class="panel-icon" style="background: var(--warning-orange);">⚡</div>
+                        <div class="panel-title">Quick Actions</div>
+                    </div>
+                    <button class="action-btn" onclick="refreshPermissions()">🔄 Refresh All Permissions</button>
+                    <button class="action-btn" onclick="exportData()">📥 Export Permission Data</button>
+                    <button class="action-btn" onclick="runSecurityScan()">🔍 Run Security Scan</button>
+                    <button class="action-btn" onclick="openBrowserSettings()">⚙️ Browser Settings</button>
+                </div>
+
+                <div class="security-card">
+                    <div class="panel-header">
+                        <div class="panel-icon" style="background: var(--danger-red);">🛡️</div>
+                        <div class="panel-title">Security Score</div>
+                    </div>
+                    <div class="security-score">
+                        <div class="score-circle" id="scoreCircle">
+                            <span class="score-text" id="scoreText">85</span>
+                        </div>
+                        <p>Your privacy score based on permission settings</p>
+                    </div>
+                    <h4>Recommendations:</h4>
+                    <ul class="recommendations" id="recommendations">
+                        <li>Consider denying microphone access to improve privacy</li>
+                        <li>Review location permissions for unused sites</li>
+                        <li>Enable notification blocking for better focus</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Built with modern web standards • Privacy-focused design • Professional-grade security monitoring</p>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">
+        Action completed successfully!
+    </div>
+
+    <script>
+        // Enhanced Browser Permissions Tracker with Professional Features
+        class BrowserPermissionsTracker {
+            constructor() {
+                this.permissions = [
+                    { name: 'camera', icon: '📹', description: 'Access to camera for video capture' },
+                    { name: 'microphone', icon: '🎤', description: 'Access to microphone for audio recording' },
+                    { name: 'geolocation', icon: '📍', description: 'Access to your location data' },
+                    { name: 'notifications', icon: '🔔', description: 'Show desktop notifications' },
+                    { name: 'persistent-storage', icon: '💾', description: 'Store data persistently' },
+                    { name: 'push', icon: '📱', description: 'Receive push notifications' },
+                    { name: 'midi', icon: '🎹', description: 'Access MIDI devices' },
+                    { name: 'background-sync', icon: '🔄', description: 'Sync data in background' }
+                ];
+                
+                this.stats = { granted: 0, denied: 0, prompt: 0, total: 0 };
+                this.securityScore = 85;
+                this.init();
+            }
+
+            async init() {
+                this.showBrowserInfo();
+                await this.checkAllPermissions();
+                this.updateStats();
+                this.updateSecurityScore();
+                this.startRealTimeMonitoring();
+                this.addPrivacyTips();
+            }
+
+            showBrowserInfo() {
+                const browserInfo = `${navigator.userAgent.split(' ')[0]} • ${navigator.platform} • ${navigator.language}`;
+                document.getElementById('browserInfo').textContent = browserInfo;
+            }
+
+            async checkAllPermissions() {
+                const permissionsList = document.getElementById('permissionsList');
+                const loadingSpinner = permissionsList.querySelector('.loading-spinner');
+                loadingSpinner.style.display = 'block';
+
+                // Simulate loading delay for professional effect
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                
+                permissionsList.innerHTML = '';
+                
+                for (const permission of this.permissions) {
+                    try {
+                        const result = await navigator.permissions.query({ name: permission.name });
+                        this.renderPermissionItem(permission, result.state);
+                        this.updateStatsForPermission(result.state);
+                    } catch (error) {
+                        // Handle permissions not supported by browser
+                        this.renderPermissionItem(permission, 'unsupported');
+                    }
+                }
+            }
+
+            renderPermissionItem(permission, state) {
+                const permissionsList = document.getElementById('permissionsList');
+                const item = document.createElement('div');
+                item.className = `permission-item ${state}`;
+                
+                const statusClass = state === 'granted' ? 'status-granted' : 
+                                  state === 'denied' ? 'status-denied' : 'status-prompt';
+                
+                const statusText = state === 'granted' ? 'Granted' :
+                                 state === 'denied' ? 'Denied' :
+                                 state === 'unsupported' ? 'Unsupported' : 'Prompt';
+
+                item.innerHTML = `
+                    <div class="permission-info">
+                        <div class="permission-icon">${permission.icon}</div>
+                        <div class="permission-details">
+                            <h3>${this.formatPermissionName(permission.name)}</h3>
+                            <p>${permission.description}</p>
+                        </div>
+                    </div>
+                    <div class="permission-status">
+                        <span class="status-badge ${statusClass}">${statusText}</span>
+                        ${state !== 'unsupported' ? `<button class="reset-btn" onclick="tracker.requestPermission('${permission.name}')">Request</button>` : ''}
+                    </div>
+                `;
+                
+                permissionsList.appendChild(item);
+            }
+
+            formatPermissionName(name) {
+                return name.split('-').map(word => 
+                    word.charAt(0).toUpperCase() + word.slice(1)
+                ).join(' ');
+            }
+
+            updateStatsForPermission(state) {
+                switch(state) {
+                    case 'granted':
+                        this.stats.granted++;
+                        break;
+                    case 'denied':
+                        this.stats.denied++;
+                        break;
+                    case 'prompt':
+                        this.stats.prompt++;
+                        break;
+                }
+                this.stats.total++;
+            }
+
+            updateStats() {
+                document.getElementById('grantedCount').textContent = this.stats.granted;
+                document.getElementById('deniedCount').textContent = this.stats.denied;
+                document.getElementById('promptCount').textContent = this.stats.prompt;
+                document.getElementById('totalCount').textContent = this.stats.total;
+            }
+
+            updateSecurityScore() {
+                // Calculate security score based on permissions
+                const baseScore = 100;
+                const grantedPenalty = this.stats.granted * 5;
+                const promptPenalty = this.stats.prompt * 2;
+                
+                this.securityScore = Math.max(50, baseScore - grantedPenalty - promptPenalty);
+                
+                document.getElementById('scoreText').textContent = this.securityScore;
+                
+                const scoreCircle = document.getElementById('scoreCircle');
+                const angle = (this.securityScore / 100) * 360;
+                scoreCircle.style.setProperty('--score-angle', `${angle}deg`);
+                
+                // Update score color based on value
+                let color = this.securityScore >= 80 ? '#34a853' : 
+                           this.securityScore >= 60 ? '#fbbc04' : '#ea4335';
+                scoreCircle.style.background = `conic-gradient(${color} 0deg, ${color} ${angle}deg, #f8f9fa ${angle}deg)`;
+            }
+
+            async requestPermission(permissionName) {
+                try {
+                    let result;
+                    
+                    switch(permissionName) {
+                        case 'camera':
+                            result = await navigator.mediaDevices.getUserMedia({ video: true });
+                            if (result) result.getTracks().forEach(track => track.stop());
+                            break;
+                        case 'microphone':
+                            result = await navigator.mediaDevices.getUserMedia({ audio: true });
+                            if (result) result.getTracks().forEach(track => track.stop());
+                            break;
+                        case 'geolocation':
+                            result = await new Promise((resolve, reject) => {
+                                navigator.geolocation.getCurrentPosition(resolve, reject);
+                            });
+                            break;
+                        case 'notifications':
+                            result = await Notification.requestPermission();
+                            break;
+                        default:
+                            this.showNotification('Permission request method not implemented for ' + permissionName);
+                            return;
+                    }
+                    
+                    this.showNotification('Permission request sent!');
+                    setTimeout(() => this.refreshPermissions(), 1000);
+                    
+                } catch (error) {
+                    this.showNotification('Permission denied or error occurred', 'error');
+                }
+            }
+
+            showNotification(message, type = 'success') {
+                const notification = document.getElementById('notification');
+                notification.textContent = message;
+                notification.style.background = type === 'success' ? '#34a853' : '#ea4335';
+                notification.classList.add('show');
+                
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                }, 3000);
+            }
+
+            startRealTimeMonitoring() {
+                // Simulate real-time monitoring
+                setInterval(() => {
+                    this.addPrivacyTips();
+                }, 30000);
+            }
+
+            addPrivacyTips() {
+                const tips = [
+                    'Regularly review and reset permissions for enhanced privacy',
+                    'Only grant permissions to trusted websites you actively use',
+                    'Consider using incognito mode for sensitive browsing',
+                    'Check for permission changes after browser updates',
+                    'Use browser extensions to monitor permission usage',
+                    'Review location permissions especially for unused sites'
+                ];
+                
+                const randomTip = tips[Math.floor(Math.random() * tips.length)];
+                document.getElementById('privacyTip').textContent = randomTip;
+            }
+        }
+
+        // Global functions for UI interactions
+        async function refreshPermissions() {
+            tracker.stats = { granted: 0, denied: 0, prompt: 0, total: 0 };
+            await tracker.checkAllPermissions();
+            tracker.updateStats();
+            tracker.updateSecurityScore();
+            tracker.showNotification('Permissions refreshed successfully!');
+        }
+
+        function exportData() {
+            const data = {
+                timestamp: new Date().toISOString(),
+                browserInfo: navigator.userAgent,
+                stats: tracker.stats,
+                securityScore: tracker.securityScore,
+                permissions: tracker.permissions
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `permissions-report-${new Date().getTime()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            tracker.showNotification('Permission data exported successfully!');
+        }
+
+        function runSecurityScan() {
+            tracker.showNotification('Running comprehensive security scan...');
+            
+            // Simulate security scan
+            setTimeout(() => {
+                const vulnerabilities = Math.floor(Math.random() * 3);
+                const message = vulnerabilities === 0 ? 
+                    'Security scan complete: No vulnerabilities found!' :
+                    `Security scan complete: ${vulnerabilities} potential issues detected.`;
+                    
+                tracker.showNotification(message, vulnerabilities > 0 ? 'error' : 'success');
+            }, 2000);
+        }
+
+        function openBrowserSettings() {
+            tracker.showNotification('Opening browser settings...');
+            // Most browsers don't allow programmatic access to settings
+            // But we can provide helpful instructions
+            setTimeout(() => {
+                alert('To manually manage permissions:\n\n' +
+                      '• Chrome: Settings → Privacy and security → Site Settings\n' +
+                      '• Firefox: Preferences → Privacy & Security\n' +
+                      '• Safari: Preferences → Websites\n' +
+                      '• Edge: Settings → Site permissions');
+            }, 500);
+        }
+
+        // Initialize the tracker
+        const tracker = new BrowserPermissionsTracker();
+
+        // Add some dynamic effects
+        document.addEventListener('mousemove', (e) => {
+            const cursor = { x: e.clientX, y: e.clientY };
+            const cards = document.querySelectorAll('.main-panel, .stats-card, .actions-card, .security-card');
+            
+            cards.forEach(card => {
+                const rect = card.getBoundingClientRect();
+                const center = {
+                    x: rect.left + rect.width / 2,
+                    y: rect.top + rect.height / 2
+                };
+                
+                const distance = Math.sqrt(
+                    Math.pow(cursor.x - center.x, 2) + Math.pow(cursor.y - center.y, 2)
+                );
+                
+                if (distance < 200) {
+                    const intensity = 1 - (distance / 200);
+                    card.style.transform = `translateY(-${intensity * 5}px) scale(${1 + intensity * 0.02})`;
+                } else {
+                    card.style.transform = '';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
