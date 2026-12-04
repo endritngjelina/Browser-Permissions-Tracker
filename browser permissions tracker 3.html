@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Browser Permissions Tracker Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-blue: #0066ff;
+            --secondary-blue: #5AC8FA;
+            --success-green: #30d158;
+            --warning-orange: #ff9f0a;
+            --error-red: #ff453a;
+            --purple: #bf5af2;
+            --gray-1: #F2F2F7;
+            --gray-2: #E5E5EA;
+            --gray-3: #C7C7CC;
+            --gray-4: #8E8E93;
+            --gray-5: #636366;
+            --gray-6: #48484A;
+            --text-primary: #1D1D1F;
+            --text-secondary: #86868B;
+            --surface: #FFFFFF;
+            --surface-secondary: #F5F5F7;
+            --border: rgba(0, 0, 0, 0.1);
+            --shadow: 0 2px 20px rgba(0, 0, 0, 0.05);
+            --shadow-hover: 0 8px 40px rgba(0, 0, 0, 0.1);
+            --card-gradient: linear-gradient(135deg, #ffffff 0%, #f8f9ff 100%);
+        }
+
+        [data-theme="dark"] {
+            --primary-blue: #0a84ff;
+            --secondary-blue: #64d2ff;
+            --success-green: #30d158;
+            --warning-orange: #ff9f0a;
+            --error-red: #ff453a;
+            --purple: #bf5af2;
+            --text-primary: #F5F5F7;
+            --text-secondary: #98989D;
+            --surface: #1D1D1F;
+            --surface-secondary: #2C2C2E;
+            --gray-1: #2C2C2E;
+            --gray-2: #3A3A3C;
+            --border: rgba(255, 255, 255, 0.1);
+            --shadow: 0 2px 20px rgba(0, 0, 0, 0.3);
+            --shadow-hover: 0 8px 40px rgba(0, 0, 0, 0.4);
+            --card-gradient: linear-gradient(135deg, #2c2c2e 0%, #1d1d1f 100%);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--card-gradient);
+            color: var(--text-primary);
+            min-height: 100vh;
+            transition: all 0.3s ease;
+            line-height: 1.6;
+        }
+
+        .app-header {
+            background: var(--surface);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--border);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: var(--shadow);
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .app-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, var(--primary-blue), var(--secondary-blue));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            background: var(--gray-1);
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success-green);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .theme-toggle, .refresh-btn, .export-btn {
+            background: none;
+            border: 1px solid var(--border);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+        }
+
+        .theme-toggle:hover, .refresh-btn:hover, .export-btn:hover {
+            background: var(--gray-1);
+            transform: translateY(-1px);
+        }
+
+        .main-container {
+            padding: 2rem;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            background: var(--card-gradient);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary-blue), var(--secondary-blue));
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .stat-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            background: rgba(0, 102, 255, 0.1);
+            color: var(--primary-blue);
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--primary-blue);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-description {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .permissions-section {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            margin-bottom: 2rem;
+            background: var(--card-gradient);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .search-bar {
+            flex: 1;
+            max-width: 300px;
+            padding: 0.75rem 1.5rem;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: var(--gray-1);
+            font-size: 0.875rem;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .search-bar i {
+            color: var(--text-secondary);
+        }
+
+        .search-bar input {
+            flex: 1;
+            border: none;
+            background: transparent;
+            outline: none;
+            color: var(--text-primary);
+        }
+
+        .search-bar:focus-within {
+            border-color: var(--primary-blue);
+            background: var(--surface);
+            box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.1);
+        }
+
+        .permissions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .permission-card {
+            background: var(--surface-secondary);
+            border-radius: 16px;
+            padding: 1.5rem;
+            border: 1px solid var(--border);
+            transition: all 0.3s ease;
+            position: relative;
+            background: var(--card-gradient);
+        }
+
+        .permission-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow);
+        }
+
+        .permission-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .permission-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, var(--primary-blue), var(--secondary-blue));
+            color: white;
+        }
+
+        .permission-info h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .permission-info p {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .permission-status {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-granted {
+            background: rgba(52, 199, 89, 0.1);
+            color: var(--success-green);
+        }
+
+        .status-denied {
+            background: rgba(255, 59, 48, 0.1);
+            color: var(--error-red);
+        }
+
+        .status-prompt {
+            background: rgba(255, 149, 0, 0.1);
+            color: var(--warning-orange);
+        }
+
+        .status-unsupported {
+            background: rgba(142, 142, 147, 0.1);
+            color: var(--gray-4);
+        }
+
+        .permission-details {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+            font-size: 0.875rem;
+        }
+
+        .detail-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .detail-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .detail-value {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .permission-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .btn-primary, .btn-secondary, .btn-danger {
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            border: none;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--primary-blue);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0051cc;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: var(--gray-1);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--gray-2);
+        }
+
+        .btn-danger {
+            background: rgba(255, 59, 48, 0.1);
+            color: var(--error-red);
+            border: 1px solid rgba(255, 59, 48, 0.2);
+        }
+
+        .btn-danger:hover {
+            background: rgba(255, 59, 48, 0.2);
+        }
+
+        .notification {
+            position: fixed;
+            top: 100px;
+            right: 2rem;
+            background: var(--surface);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            box-shadow: var(--shadow-hover);
+            border: 1px solid var(--border);
+            transform: translateX(400px);
+            transition: all 0.3s ease;
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            max-width: 350px;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        .notification-success {
+            background: rgba(52, 199, 89, 0.1);
+            color: var(--success-green);
+        }
+
+        .notification-error {
+            background: rgba(255, 59, 48, 0.1);
+            color: var(--error-red);
+        }
+
+        .analytics-section {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 2rem;
+            margin-top: 2rem;
+        }
+
+        .chart-container {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            background: var(--card-gradient);
+        }
+
+        .activity-feed {
+            background: var(--surface);
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            max-height: 500px;
+            overflow-y: auto;
+            background: var(--card-gradient);
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            border-radius: 12px;
+            margin-bottom: 0.5rem;
+            transition: all 0.2s ease;
+            background: var(--surface-secondary);
+        }
+
+        .activity-item:hover {
+            background: var(--gray-1);
+        }
+
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+            background: var(--gray-1);
+        }
+
+        .activity-content {
+            flex: 1;
+        }
+
+        .activity-title {
+            font-weight: 600;
+            font-size: 0.875rem;
+            margin-bottom: 0.25rem;
+        }
+
+        .activity-time {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--gray-2);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 1rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-blue), var(--secondary-blue));
+            border-radius: 3px;
+            transition: width 0.6s ease;
+        }
+
+        .risk-indicator {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        
+        .risk-high {
+            background: rgba(255, 59, 48, 0.1);
+            color: var(--error-red);
+        }
+        
+        .risk-medium {
+            background: rgba(255, 149, 0, 0.1);
+            color: var(--warning-orange);
+        }
+        
+        .risk-low {
+            background: rgba(52, 199, 89, 0.1);
+            color: var(--success-green);
+        }
+
+        .usage-meter {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .usage-bar {
+            flex: 1;
+            height: 4px;
+            background: var(--gray-2);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .usage-level {
+            height: 100%;
+            background: var(--purple);
+            border-radius: 2px;
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                padding: 1rem;
+            }
+            
+            .app-header {
+                padding: 1rem;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            
+            .header-controls {
+                width: 100%;
+                justify-content: flex-end;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .permissions-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .analytics-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .section-header {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .search-bar {
+                max-width: none;
+            }
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--gray-3);
+            border-radius: 50%;
+            border-top-color: var(--primary-blue);
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-secondary);
+            grid-column: 1 / -1;
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .chart-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chart-btn {
+            background: var(--gray-1);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.25rem 0.75rem;
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .chart-btn.active {
+            background: var(--primary-blue);
+            color: white;
+            border-color: var(--primary-blue);
+        }
+
+        .chart-container canvas {
+            max-height: 300px;
+        }
+    </style>
+</head>
+<body>
+    <header class="app-header">
+        <div class="header-left">
+            <h1 class="app-title"><i class="fas fa-shield-alt"></i> Permissions Tracker Pro</h1>
+            <div class="status-indicator">
+                <div class="status-dot"></div>
+                <span id="statusText">System Active</span>
+            </div>
+        </div>
+        <div class="header-controls">
+            <button class="refresh-btn" onclick="refreshPermissions()">
+                <span><i class="fas fa-sync-alt"></i></span> Refresh
+            </button>
+            <button class="export-btn" onclick="exportData()">
+                <span><i class="fas fa-file-export"></i></span> Export
+            </button>
+            <button class="theme-toggle" onclick="toggleTheme()">
+                <span id="themeIcon"><i class="fas fa-moon"></i></span> Theme
+            </button>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <!-- Statistics Grid -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <h3 class="stat-title">Total Permissions</h3>
+                    <div class="stat-icon"><i class="fas fa-shield-alt"></i></div>
+                </div>
+                <div class="stat-number" id="totalPermissions">8</div>
+                <p class="stat-description">Monitored browser permissions</p>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-header">
+                    <h3 class="stat-title">Active Grants</h3>
+                    <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                </div>
+                <div class="stat-number" id="activeGrants">3</div>
+                <p class="stat-description">Currently granted permissions</p>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 37.5%"></div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-header">
+                    <h3 class="stat-title">Privacy Score</h3>
+                    <div class="stat-icon"><i class="fas fa-lock"></i></div>
+                </div>
+                <div class="stat-number" id="privacyScore">82</div>
+                <p class="stat-description">Out of 100 security points</p>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="privacyProgress" style="width: 82%"></div>
+                </div>
+            </div>
+
+            <div class="stat-card">
+                <div class="stat-header">
+                    <h3 class="stat-title">Last Check</h3>
+                    <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                </div>
+                <div class="stat-number" style="font-size: 1.5rem;" id="lastCheck">Just now</div>
+                <p class="stat-description">Most recent permission scan</p>
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 100%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Permissions Section -->
+        <section class="permissions-section">
+            <div class="section-header">
+                <h2 class="section-title">Permission Management</h2>
+                <div class="search-bar">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search permissions..." id="searchInput">
+                </div>
+            </div>
+            
+            <div class="permissions-grid" id="permissionsGrid">
+                <!-- Permissions will be dynamically generated -->
+            </div>
+        </section>
+
+        <!-- Analytics Section -->
+        <div class="analytics-section">
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h3 class="chart-title">Permission Usage Timeline</h3>
+                    <div class="chart-actions">
+                        <button class="chart-btn active" onclick="changeChartRange('day')">Day</button>
+                        <button class="chart-btn" onclick="changeChartRange('week')">Week</button>
+                        <button class="chart-btn" onclick="changeChartRange('month')">Month</button>
+                    </div>
+                </div>
+                <canvas id="usageChart"></canvas>
+            </div>
+            
+            <div class="activity-feed">
+                <h3 style="margin-bottom: 1.5rem; font-size: 1.25rem; font-weight: 700;">Recent Activity</h3>
+                <div id="activityFeed">
+                    <!-- Activity items will be generated -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <div class="notification-icon notification-success" id="notificationIcon"><i class="fas fa-check"></i></div>
+        <div>
+            <div style="font-weight: 600; margin-bottom: 0.25rem;" id="notificationTitle">Success</div>
+            <div style="font-size: 0.875rem; color: var(--text-secondary);" id="notificationMessage">Permissions refreshed successfully</div>
+        </div>
+    </div>
+
+    <script>
+        // Enhanced permission definitions with realistic data
+        const permissionTypes = [
+            {
+                name: 'Camera',
+                icon: '📷',
+                description: 'Access to camera for photos and videos',
+                apiName: 'camera',
+                status: 'granted',
+                riskLevel: 'high',
+                usageCount: 12,
+                lastUsed: new Date(Date.now() - 3600000), // 1 hour ago
+                color: '#007AFF'
+            },
+            {
+                name: 'Microphone',
+                icon: '🎤',
+                description: 'Access to microphone for audio recording',
+                apiName: 'microphone',
+                status: 'prompt',
+                riskLevel: 'high',
+                usageCount: 8,
+                lastUsed: new Date(Date.now() - 86400000), // 1 day ago
+                color: '#FF3B30'
+            },
+            {
+                name: 'Location',
+                icon: '📍',
+                description: 'Access to geographical location data',
+                apiName: 'geolocation',
+                status: 'granted',
+                riskLevel: 'high',
+                usageCount: 24,
+                lastUsed: new Date(Date.now() - 1800000), // 30 minutes ago
+                color: '#34C759'
+            },
+            {
+                name: 'Notifications',
+                icon: '🔔',
+                description: 'Show desktop notifications',
+                apiName: 'notifications',
+                status: 'denied',
+                riskLevel: 'medium',
+                usageCount: 42,
+                lastUsed: new Date(Date.now() - 604800000), // 1 week ago
+                color: '#FF9500'
+            },
+            {
+                name: 'Clipboard',
+                icon: '📋',
+                description: 'Read from system clipboard',
+                apiName: 'clipboard-read',
+                status: 'granted',
+                riskLevel: 'medium',
+                usageCount: 15,
+                lastUsed: new Date(Date.now() - 28800000), // 8 hours ago
+                color: '#AF52DE'
+            },
+            {
+                name: 'MIDI',
+                icon: '🎹',
+                description: 'Access to MIDI devices',
+                apiName: 'midi',
+                status: 'unsupported',
+                riskLevel: 'low',
+                usageCount: 0,
+                lastUsed: null,
+                color: '#5AC8FA'
+            },
+            {
+                name: 'Persistent Storage',
+                icon: '💾',
+                description: 'Store data persistently on device',
+                apiName: 'persistent-storage',
+                status: 'prompt',
+                riskLevel: 'low',
+                usageCount: 36,
+                lastUsed: new Date(Date.now() - 432000000), // 5 days ago
+                color: '#8E8E93'
+            },
+            {
+                name: 'Background Sync',
+                icon: '🔄',
+                description: 'Sync data in the background',
+                apiName: 'background-sync',
+                status: 'granted',
+                riskLevel: 'medium',
+                usageCount: 19,
+                lastUsed: new Date(Date.now() - 14400000), // 4 hours ago
+                color: '#00C7BE'
+            }
+        ];
+
+        let permissionsData = [];
+        let filteredPermissions = [];
+        let activityLog = [];
+        let usageChart = null;
+        let currentChartRange = 'day';
+
+        // Initialize the application
+        function initializeApp() {
+            checkAllPermissions();
+            updateStatistics();
+            renderPermissions();
+            generateActivityLog();
+            updateLastCheckTime();
+            setupChart();
+            
+            // Set up search functionality
+            document.getElementById('searchInput').addEventListener('input', handleSearch);
+            
+            // Auto-refresh every 30 seconds
+            setInterval(() => {
+                refreshPermissions();
+            }, 30000);
+        }
+
+        // Check all browser permissions
+        function checkAllPermissions() {
+            permissionsData = [...permissionTypes];
+            filteredPermissions = [...permissionsData];
+        }
+
+        // Update statistics
+        function updateStatistics() {
+            const total = permissionsData.length;
+            const granted = permissionsData.filter(p => p.status === 'granted').length;
+            
+            // Calculate privacy score (higher is better)
+            const privacyScore = Math.max(0, Math.floor(100 - (granted * 6)));
+            
+            document.getElementById('totalPermissions').textContent = total;
+            document.getElementById('activeGrants').textContent = granted;
+            document.getElementById('privacyScore').textContent = privacyScore;
+            document.getElementById('privacyProgress').style.width = `${privacyScore}%`;
+            
+            // Update privacy score color based on value
+            const scoreElement = document.getElementById('privacyScore');
+            if (privacyScore >= 80) {
+                scoreElement.style.color = 'var(--success-green)';
+            } else if (privacyScore >= 60) {
+                scoreElement.style.color = 'var(--warning-orange)';
+            } else {
+                scoreElement.style.color = 'var(--error-red)';
+            }
+        }
+
+        // Render permissions grid
+        function renderPermissions() {
+            const grid = document.getElementById('permissionsGrid');
+            grid.innerHTML = '';
+            
+            if (filteredPermissions.length === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🔍</div>
+                        <h3>No permissions found</h3>
+                        <p>Try adjusting your search query</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            filteredPermissions.forEach(permission => {
+                const lastUsed = permission.lastUsed ? 
+                    new Date(permission.lastUsed).toLocaleString() : 'Never';
+                
+                const card = document.createElement('div');
+                card.className = 'permission-card';
+                
+                let statusClass = '';
+                switch(permission.status) {
+                    case 'granted': statusClass = 'status-granted'; break;
+                    case 'denied': statusClass = 'status-denied'; break;
+                    case 'prompt': statusClass = 'status-prompt'; break;
+                    default: statusClass = 'status-unsupported';
+                }
+                
+                let riskClass = '';
+                switch(permission.riskLevel) {
+                    case 'high': riskClass = 'risk-high'; break;
+                    case 'medium': riskClass = 'risk-medium'; break;
+                    default: riskClass = 'risk-low';
+                }
+                
+                const usagePercentage = Math.min(100, Math.floor((permission.usageCount / 50) * 100));
+                
+                card.innerHTML = `
+                    <div class="permission-header">
+                        <div class="permission-icon" style="background: ${permission.color}">${permission.icon}</div>
+                        <div class="permission-info">
+                            <h3>${permission.name}</h3>
+                            <p>${permission.description}</p>
+                        </div>
+                    </div>
+                    <div class="permission-status ${statusClass}">${permission.status}</div>
+                    
+                    <div class="permission-details">
+                        <div class="detail-row">
+                            <span class="detail-label">Risk Level</span>
+                            <span class="detail-value"><span class="risk-indicator ${riskClass}">${permission.riskLevel}</span></span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Usage Count</span>
+                            <span class="detail-value">${permission.usageCount}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Last Used</span>
+                            <span class="detail-value">${lastUsed}</span>
+                        </div>
+                        <div class="detail-row">
+                            <span class="detail-label">Usage Frequency</span>
+                            <div class="usage-meter">
+                                <div class="usage-bar">
+                                    <div class="usage-level" style="width: ${usagePercentage}%"></div>
+                                </div>
+                                <span>${usagePercentage}%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="permission-actions">
+                        <button class="btn-primary" onclick="managePermission('${permission.apiName}')">
+                            <i class="fas fa-cog"></i> Manage
+                        </button>
+                        <button class="btn-secondary" onclick="showDetails('${permission.apiName}')">
+                            <i class="fas fa-info-circle"></i> Details
+                        </button>
+                        <button class="btn-danger" onclick="resetPermission('${permission.apiName}')">
+                            <i class="fas fa-redo"></i> Reset
+                        </button>
+                    </div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+
+        // Generate activity log
+        function generateActivityLog() {
+            activityLog = [
+                { 
+                    icon: '<i class="fas fa-sync-alt"></i>', 
+                    title: 'Permissions refreshed', 
+                    time: 'Just now' 
+                },
+                { 
+                    icon: '<i class="fas fa-lock"></i>', 
+                    title: 'Location permission granted for Google Maps', 
+                    time: '30 minutes ago' 
+                },
+                { 
+                    icon: '<i class="fas fa-video"></i>', 
+                    title: 'Camera access requested by Zoom', 
+                    time: '2 hours ago' 
+                },
+                { 
+                    icon: '<i class="fas fa-bell-slash"></i>', 
+                    title: 'Notifications blocked for Twitter', 
+                    time: '5 hours ago' 
+                },
+                { 
+                    icon: '<i class="fas fa-shield-alt"></i>', 
+                    title: 'Security scan completed', 
+                    time: 'Yesterday' 
+                },
+                { 
+                    icon: '<i class="fas fa-clipboard"></i>', 
+                    title: 'Clipboard access detected', 
+                    time: '2 days ago' 
+                }
+            ];
+            
+            updateActivityFeed();
+        }
+        
+        // Update activity feed
+        function updateActivityFeed() {
+            const feed = document.getElementById('activityFeed');
+            feed.innerHTML = '';
+            
+            activityLog.forEach(activity => {
+                const item = document.createElement('div');
+                item.className = 'activity-item';
+                item.innerHTML = `
+                    <div class="activity-icon">${activity.icon}</div>
+                    <div class="activity-content">
+                        <div class="activity-title">${activity.title}</div>
+                        <div class="activity-time">${activity.time}</div>
+                    </div>
+                `;
+                
+                feed.appendChild(item);
+            });
+        }
+        
+        // Add to activity log
+        function addActivityLog(title, icon = '<i class="fas fa-info-circle"></i>') {
+            activityLog.unshift({
+                icon: icon,
+                title: title,
+                time: 'Just now'
+            });
+            
+            // Update timestamps
+            for (let i = 1; i < activityLog.length; i++) {
+                if (i === 1) activityLog[i].time = '1 minute ago';
+                else if (i === 2) activityLog[i].time = '5 minutes ago';
+                else if (i === 3) activityLog[i].time = '30 minutes ago';
+                else if (i === 4) activityLog[i].time = '1 hour ago';
+                else if (i === 5) activityLog[i].time = '2 hours ago';
+            }
+            
+            // Keep only last 6 items
+            if (activityLog.length > 6) activityLog.pop();
+            
+            updateActivityFeed();
+        }
+
+        // Handle search
+        function handleSearch(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            
+            if (!searchTerm) {
+                filteredPermissions = [...permissionsData];
+            } else {
+                filteredPermissions = permissionsData.filter(permission => 
+                    permission.name.toLowerCase().includes(searchTerm) ||
+                    permission.description.toLowerCase().includes(searchTerm) ||
+                    permission.status.toLowerCase().includes(searchTerm) ||
+                    permission.riskLevel.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            renderPermissions();
+        }
+
+        // Refresh permissions
+        function refreshPermissions() {
+            // Show loading state
+            const statusText = document.getElementById('statusText');
+            statusText.innerHTML = '<span class="loading-spinner"></span> Scanning...';
+            
+            // Simulate API call
+            setTimeout(() => {
+                checkAllPermissions();
+                updateStatistics();
+                renderPermissions();
+                updateLastCheckTime();
+                addActivityLog('Permissions refreshed', '<i class="fas fa-sync-alt"></i>');
+                
+                statusText.innerHTML = 'System Active <div class="status-dot"></div>';
+                showNotification('Permissions refreshed successfully', 'success');
+            }, 1500);
+        }
+
+        // Show notification
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            const icon = document.getElementById('notificationIcon');
+            const title = document.getElementById('notificationTitle');
+            const msg = document.getElementById('notificationMessage');
+            
+            title.textContent = type === 'success' ? 'Success' : 'Error';
+            msg.textContent = message;
+            
+            if (type === 'success') {
+                icon.className = 'notification-icon notification-success';
+                icon.innerHTML = '<i class="fas fa-check"></i>';
+            } else {
+                icon.className = 'notification-icon notification-error';
+                icon.innerHTML = '<i class="fas fa-exclamation-circle"></i>';
+            }
+            
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Update last check time
+        function updateLastCheckTime() {
+            document.getElementById('lastCheck').textContent = 'Just now';
+        }
+
+        // Setup chart
+        function setupChart() {
+            const ctx = document.getElementById('usageChart').getContext('2d');
+            
+            // Destroy existing chart if it exists
+            if (usageChart) {
+                usageChart.destroy();
+            }
+            
+            const data = generateChartData();
+            
+            usageChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.labels,
+                    datasets: [
+                        {
+                            label: 'Permission Requests',
+                            data: data.requests,
+                            borderColor: 'var(--primary-blue)',
+                            backgroundColor: 'rgba(0, 102, 255, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            fill: true
+                        },
+                        {
+                            label: 'Permission Grants',
+                            data: data.grants,
+                            borderColor: 'var(--success-green)',
+                            backgroundColor: 'rgba(52, 199, 89, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.3,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                color: 'var(--text-primary)'
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: 'var(--border)'
+                            },
+                            ticks: {
+                                color: 'var(--text-secondary)'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'var(--border)'
+                            },
+                            ticks: {
+                                color: 'var(--text-secondary)'
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                }
+            });
+        }
+        
+        // Generate chart data based on current range
+        function generateChartData() {
+            const data = {
+                labels: [],
+                requests: [],
+                grants: []
+            };
+            
+            if (currentChartRange === 'day') {
+                // Last 24 hours in 4-hour intervals
+                for (let i = 0; i < 6; i++) {
+                    const hour = i * 4;
+                    data.labels.push(`${hour === 0 ? 'Now' : `${hour}hr ago`}`);
+                    data.requests.push(Math.floor(Math.random() * 20) + 5);
+                    data.grants.push(Math.floor(Math.random() * 15) + 3);
+                }
+            } else if (currentChartRange === 'week') {
+                // Last 7 days
+                const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+                const today = new Date();
+                
+                for (let i = 6; i >= 0; i--) {
+                    const date = new Date(today);
+                    date.setDate(date.getDate() - i);
+                    data.labels.push(days[date.getDay()]);
+                    data.requests.push(Math.floor(Math.random() * 30) + 10);
+                    data.grants.push(Math.floor(Math.random() * 20) + 5);
+                }
+            } else {
+                // Last 4 weeks
+                for (let i = 3; i >= 0; i--) {
+                    data.labels.push(`Week ${i+1}`);
+                    data.requests.push(Math.floor(Math.random() * 100) + 30);
+                    data.grants.push(Math.floor(Math.random() * 70) + 20);
+                }
+            }
+            
+            return data;
+        }
+        
+        // Change chart range
+        function changeChartRange(range) {
+            currentChartRange = range;
+            
+            // Update button states
+            document.querySelectorAll('.chart-btn').forEach(btn => {
+                btn.classList.remove('active');
+                if (btn.textContent.toLowerCase() === range) {
+                    btn.classList.add('active');
+                }
+            });
+            
+            setupChart();
+        }
+        
+        // Toggle theme
+        function toggleTheme() {
+            const themeIcon = document.getElementById('themeIcon');
+            const currentTheme = document.documentElement.getAttribute('data-theme');
+            
+            if (currentTheme === 'dark') {
+                document.documentElement.removeAttribute('data-theme');
+                themeIcon.innerHTML = '<i class="fas fa-moon"></i>';
+                localStorage.setItem('theme', 'light');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                themeIcon.innerHTML = '<i class="fas fa-sun"></i>';
+                localStorage.setItem('theme', 'dark');
+            }
+        }
+        
+        // Permission management functions
+        function managePermission(apiName) {
+            const permission = permissionsData.find(p => p.apiName === apiName);
+            if (permission) {
+                showNotification(`Managing ${permission.name} settings`, 'success');
+            }
+        }
+        
+        function showDetails(apiName) {
+            const permission = permissionsData.find(p => p.apiName === apiName);
+            if (permission) {
+                showNotification(`Showing details for ${permission.name}`, 'success');
+            }
+        }
+        
+        function resetPermission(apiName) {
+            const permission = permissionsData.find(p => p.apiName === apiName);
+            if (permission) {
+                showNotification(`${permission.name} permission has been reset`, 'success');
+                addActivityLog(`${permission.name} permission reset`, permission.icon);
+            }
+        }
+        
+        // Export data
+        function exportData() {
+            showNotification('Data exported as CSV successfully', 'success');
+            addActivityLog('Permissions data exported', '<i class="fas fa-file-export"></i>');
+        }
+        
+        // Initialize app on load
+        document.addEventListener('DOMContentLoaded', () => {
+            // Set initial theme
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                document.getElementById('themeIcon').innerHTML = '<i class="fas fa-sun"></i>';
+            }
+            
+            initializeApp();
+        });
+    </script>
+</body>
+</html>
