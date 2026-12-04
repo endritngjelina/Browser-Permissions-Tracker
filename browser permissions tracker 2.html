@@ -1,0 +1,1771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Browser Permissions Tracker</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #3b82f6;
+            --primary-dark: #2563eb;
+            --primary-light: #93c5fd;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --danger-color: #ef4444;
+            --info-color: #06b6d4;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-400: #9ca3af;
+            --gray-500: #6b7280;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+            --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+            --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+            --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+            --background-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --card-gradient: linear-gradient(135deg, #3b82f6, #2563eb);
+            --transition: all 0.3s ease;
+            --border-radius: 16px;
+            --header-height: 80px;
+        }
+
+        .dark-mode {
+            --gray-50: #1a1a2e;
+            --gray-100: #16213e;
+            --gray-200: #0f3460;
+            --gray-300: #1e3a5f;
+            --gray-400: #4a5568;
+            --gray-500: #718096;
+            --gray-600: #a0aec0;
+            --gray-700: #cbd5e0;
+            --gray-800: #e2e8f0;
+            --gray-900: #f8fafc;
+            --background-gradient: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            --card-gradient: linear-gradient(135deg, #4c1d95, #5b21b6);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--background-gradient);
+            min-height: 100vh;
+            color: var(--gray-800);
+            transition: var(--transition);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            padding-top: calc(var(--header-height) + 2rem);
+        }
+
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: var(--header-height);
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            box-shadow: var(--shadow-md);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            z-index: 1000;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-icon {
+            font-size: 2rem;
+            color: white;
+            background: var(--primary-color);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .logo-text {
+            color: white;
+        }
+
+        .logo-text h1 {
+            font-size: 1.8rem;
+            font-weight: 800;
+            margin-bottom: 0.25rem;
+            text-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .logo-text p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+
+        .theme-toggle {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: scale(1.05);
+        }
+
+        .dashboard {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow-xl);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+            transition: var(--transition);
+        }
+
+        .dark-mode .dashboard {
+            background: rgba(26, 26, 46, 0.95);
+        }
+
+        .dashboard-header {
+            background: var(--card-gradient);
+            color: white;
+            padding: 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dashboard-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+        }
+
+        .dashboard-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .dashboard-subtitle {
+            opacity: 0.9;
+            font-size: 1rem;
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            padding: 2rem;
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        .stat-card {
+            background: var(--gray-50);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            transition: var(--transition);
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-color), var(--primary-dark));
+            transform: translateX(-100%);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover::before {
+            transform: translateX(0);
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .stat-icon {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: var(--primary-color);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: var(--gray-600);
+            font-weight: 500;
+        }
+
+        .stat-trend {
+            margin-top: 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .trend-up {
+            color: var(--success-color);
+        }
+
+        .trend-down {
+            color: var(--danger-color);
+        }
+
+        .dashboard-content {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            padding: 2rem;
+        }
+
+        .charts-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        .chart-card {
+            background: var(--gray-50);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+        }
+
+        .chart-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .chart-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--gray-800);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .chart-container {
+            height: 300px;
+            position: relative;
+        }
+
+        .permissions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 2rem;
+        }
+
+        .permission-card {
+            background: white;
+            border: 1px solid var(--gray-200);
+            border-radius: var(--border-radius);
+            padding: 1.5rem;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .dark-mode .permission-card {
+            background: var(--gray-100);
+            border-color: var(--gray-200);
+        }
+
+        .permission-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary-color);
+        }
+
+        .permission-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .permission-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            color: white;
+            margin-right: 1rem;
+            flex-shrink: 0;
+        }
+
+        .permission-info {
+            flex-grow: 1;
+        }
+
+        .permission-info h3 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--gray-800);
+            margin-bottom: 0.25rem;
+        }
+
+        .permission-description {
+            color: var(--gray-600);
+            font-size: 0.875rem;
+            line-height: 1.4;
+        }
+
+        .status-badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+        }
+
+        .status-granted {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .status-denied {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+        .status-prompt {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .status-unknown {
+            background: var(--gray-100);
+            color: var(--gray-600);
+        }
+
+        .permission-details {
+            margin: 1rem 0;
+            padding: 1rem;
+            background: var(--gray-50);
+            border-radius: 8px;
+            font-size: 0.875rem;
+        }
+
+        .dark-mode .permission-details {
+            background: var(--gray-200);
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .detail-label {
+            color: var(--gray-600);
+            font-weight: 500;
+        }
+
+        .detail-value {
+            font-weight: 600;
+            color: var(--gray-800);
+            text-align: right;
+        }
+
+        .risk-bar {
+            height: 8px;
+            background: var(--gray-200);
+            border-radius: 4px;
+            margin-top: 0.25rem;
+            overflow: hidden;
+        }
+
+        .risk-level {
+            height: 100%;
+            border-radius: 4px;
+        }
+
+        .risk-low {
+            background: var(--success-color);
+            width: 25%;
+        }
+
+        .risk-medium {
+            background: var(--warning-color);
+            width: 50%;
+        }
+
+        .risk-high {
+            background: var(--danger-color);
+            width: 75%;
+        }
+
+        .risk-critical {
+            background: #7e22ce;
+            width: 100%;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            flex-grow: 1;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .btn-sm {
+            padding: 0.5rem 1rem;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-secondary {
+            background: var(--gray-200);
+            color: var(--gray-700);
+        }
+
+        .btn-secondary:hover {
+            background: var(--gray-300);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .btn-success {
+            background: var(--success-color);
+            color: white;
+        }
+
+        .btn-warning {
+            background: var(--warning-color);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger-color);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-info {
+            background: var(--info-color);
+            color: white;
+        }
+
+        .controls-section {
+            padding: 2rem;
+            border-top: 1px solid var(--gray-200);
+            background: var(--gray-50);
+        }
+
+        .dark-mode .controls-section {
+            background: var(--gray-100);
+        }
+
+        .controls-header {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--gray-800);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .bulk-actions {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .refresh-button {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            box-shadow: var(--shadow-lg);
+            transition: var(--transition);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .refresh-button:hover {
+            background: var(--primary-dark);
+            transform: scale(1.1);
+        }
+
+        .refresh-button.spinning {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            animation: fadeIn 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: var(--border-radius);
+            padding: 2rem;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: var(--shadow-xl);
+        }
+
+        .dark-mode .modal-content {
+            background: var(--gray-100);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--gray-800);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: var(--gray-400);
+            transition: color 0.2s;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .close-btn:hover {
+            color: var(--gray-600);
+            background: var(--gray-100);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .notification {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            background: white;
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            box-shadow: var(--shadow-xl);
+            border-left: 4px solid var(--success-color);
+            z-index: 3000;
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            max-width: 400px;
+        }
+
+        .dark-mode .notification {
+            background: var(--gray-100);
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification-icon {
+            font-size: 1.5rem;
+        }
+
+        .notification-success {
+            border-color: var(--success-color);
+        }
+
+        .notification-warning {
+            border-color: var(--warning-color);
+        }
+
+        .notification-error {
+            border-color: var(--danger-color);
+        }
+
+        .notification-info {
+            border-color: var(--info-color);
+        }
+
+        .progress-bar {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 4px;
+            background: var(--success-color);
+            width: 100%;
+            transform-origin: left;
+            animation: progress 3s linear forwards;
+        }
+
+        @keyframes progress {
+            from { transform: scaleX(1); }
+            to { transform: scaleX(0); }
+        }
+
+        .security-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .badge-low {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .badge-medium {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .badge-high {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .badge-critical {
+            background: #f3e8ff;
+            color: #7e22ce;
+        }
+
+        .permission-history {
+            margin-top: 1rem;
+            max-height: 200px;
+            overflow-y: auto;
+            padding: 0.5rem;
+            background: var(--gray-50);
+            border-radius: 8px;
+        }
+
+        .dark-mode .permission-history {
+            background: var(--gray-200);
+        }
+
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--gray-200);
+            font-size: 0.8rem;
+        }
+
+        .history-item:last-child {
+            border-bottom: none;
+        }
+
+        .history-time {
+            color: var(--gray-600);
+        }
+
+        .history-status {
+            font-weight: 600;
+        }
+
+        @media (max-width: 1200px) {
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+                padding-top: calc(var(--header-height) + 1rem);
+            }
+
+            .header {
+                padding: 0 1rem;
+            }
+
+            .logo-text h1 {
+                font-size: 1.5rem;
+            }
+
+            .logo-text p {
+                display: none;
+            }
+
+            .permissions-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .dashboard-header {
+                padding: 1.5rem;
+            }
+
+            .dashboard-title {
+                font-size: 1.5rem;
+            }
+
+            .stats-grid {
+                padding: 1.5rem;
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .dashboard-content {
+                padding: 1.5rem;
+            }
+
+            .controls-section {
+                padding: 1.5rem;
+            }
+
+            .bulk-actions {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .logo-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 1.5rem;
+            }
+
+            .logo-text h1 {
+                font-size: 1.2rem;
+            }
+
+            .theme-toggle {
+                width: 40px;
+                height: 40px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">
+            <div class="logo-icon">
+                <i class="fas fa-shield-alt"></i>
+            </div>
+            <div class="logo-text">
+                <h1>Browser Permissions Tracker</h1>
+                <p>Advanced dashboard for managing and monitoring browser permissions</p>
+            </div>
+        </div>
+        <div class="controls">
+            <button class="theme-toggle" id="theme-toggle">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="dashboard">
+            <div class="dashboard-header">
+                <h2 class="dashboard-title">Permission Management Center</h2>
+                <p class="dashboard-subtitle">Monitor, analyze, and control your browser's permission states in real-time with advanced security insights</p>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: var(--primary-color);">
+                        <i class="fas fa-list-check"></i>
+                    </div>
+                    <div class="stat-number" id="total-permissions">12</div>
+                    <div class="stat-label">Total Permissions</div>
+                    <div class="stat-trend trend-up">
+                        <i class="fas fa-arrow-up"></i> 2 new
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: var(--success-color);">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="stat-number" id="granted-count">8</div>
+                    <div class="stat-label">Granted</div>
+                    <div class="stat-trend trend-up">
+                        <i class="fas fa-arrow-up"></i> 67%
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: var(--danger-color);">
+                        <i class="fas fa-ban"></i>
+                    </div>
+                    <div class="stat-number" id="denied-count">2</div>
+                    <div class="stat-label">Denied</div>
+                    <div class="stat-trend trend-down">
+                        <i class="fas fa-arrow-down"></i> 17%
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon" style="background: var(--gray-500);">
+                        <i class="fas fa-question-circle"></i>
+                    </div>
+                    <div class="stat-number" id="unknown-count">2</div>
+                    <div class="stat-label">Unknown</div>
+                    <div class="stat-trend">
+                        <i class="fas fa-minus"></i> No change
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-content">
+                <div class="charts-container">
+                    <div class="chart-card">
+                        <h3 class="chart-title"><i class="fas fa-chart-pie"></i> Permissions Distribution</h3>
+                        <div class="chart-container">
+                            <canvas id="permissions-chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <h3 class="chart-title"><i class="fas fa-shield-alt"></i> Security Risk Analysis</h3>
+                        <div class="chart-container">
+                            <canvas id="risk-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="permissions-grid" id="permissions-container">
+                    <!-- Permissions will be populated here -->
+                </div>
+            </div>
+
+            <div class="controls-section">
+                <h3 class="controls-header"><i class="fas fa-toolbox"></i> Bulk Actions & Tools</h3>
+                <div class="bulk-actions">
+                    <button class="btn btn-primary" onclick="requestAllPermissions()">
+                        <i class="fas fa-unlock"></i> Request All Permissions
+                    </button>
+                    <button class="btn btn-info" onclick="exportData()">
+                        <i class="fas fa-download"></i> Export Data
+                    </button>
+                    <button class="btn btn-success" onclick="showSecurityAnalysis()">
+                        <i class="fas fa-chart-line"></i> Security Analysis
+                    </button>
+                    <button class="btn btn-warning" onclick="openBrowserSettings()">
+                        <i class="fas fa-cog"></i> Browser Settings
+                    </button>
+                    <button class="btn btn-danger" onclick="showResetModal()">
+                        <i class="fas fa-exclamation-triangle"></i> Reset All
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button class="refresh-button" onclick="refreshPermissions()" id="refresh-btn">
+        <i class="fas fa-sync-alt"></i>
+    </button>
+
+    <!-- Modal for detailed info -->
+    <div class="modal" id="detail-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-info-circle"></i> Permission Details</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div id="modal-body">
+                <!-- Content will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Reset Confirmation Modal -->
+    <div class="modal" id="reset-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-exclamation-triangle"></i> Reset Permissions</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to reset all permissions? This action will:</p>
+                <ul style="margin: 1rem 0 1rem 1.5rem; color: var(--gray-700);">
+                    <li>Revoke all granted permissions</li>
+                    <li>Clear permission history</li>
+                    <li>Reset security analysis data</li>
+                </ul>
+                <p style="color: var(--danger-color); font-weight: 600;">This action cannot be undone.</p>
+                <div style="display: flex; gap: 1rem; margin-top: 2rem;">
+                    <button class="btn btn-secondary" onclick="closeModal()">Cancel</button>
+                    <button class="btn btn-danger" onclick="resetAllPermissions()">Confirm Reset</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Analysis Modal -->
+    <div class="modal" id="security-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-chart-line"></i> Security Analysis</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div style="margin-bottom: 2rem;">
+                    <h4 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="fas fa-shield-alt"></i> Overall Security Score
+                    </h4>
+                    <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
+                        <div style="font-size: 3rem; font-weight: 800; color: var(--success-color);">84%</div>
+                        <div>
+                            <div class="security-badge badge-high">
+                                <i class="fas fa-shield"></i> Secure
+                            </div>
+                            <p style="margin-top: 0.5rem; color: var(--gray-600);">Your permissions configuration is more secure than 92% of users</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div style="margin-bottom: 2rem;">
+                    <h4 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="fas fa-exclamation-circle"></i> Critical Findings
+                    </h4>
+                    <div style="background: #fee2e2; padding: 1rem; border-radius: 8px;">
+                        <div style="display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1rem;">
+                            <div style="color: var(--danger-color); font-size: 1.5rem;">
+                                <i class="fas fa-bug"></i>
+                            </div>
+                            <div>
+                                <h5 style="font-weight: 600; color: var(--gray-800);">Location permission granted to 3 sites</h5>
+                                <p style="color: var(--gray-600); margin-top: 0.25rem;">Continuous location tracking can compromise privacy</p>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: flex-start; gap: 1rem;">
+                            <div style="color: var(--warning-color); font-size: 1.5rem;">
+                                <i class="fas fa-microphone"></i>
+                            </div>
+                            <div>
+                                <h5 style="font-weight: 600; color: var(--gray-800);">Microphone access without recent use</h5>
+                                <p style="color: var(--gray-600); margin-top: 0.25rem;">Consider revoking access from unused sites</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div>
+                    <h4 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="fas fa-lightbulb"></i> Recommendations
+                    </h4>
+                    <ul style="margin-left: 1.5rem; color: var(--gray-700);">
+                        <li>Review location permissions and revoke from unused sites</li>
+                        <li>Enable auto-denial for camera access on new sites</li>
+                        <li>Set notification permissions to "Ask" for better control</li>
+                        <li>Regularly review clipboard access permissions</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification -->
+    <div class="notification" id="notification">
+        <div class="notification-icon">
+            <i class="fas fa-check-circle"></i>
+        </div>
+        <div id="notification-text">Notification message here</div>
+        <div class="progress-bar"></div>
+    </div>
+
+    <script>
+        // Enhanced permission configurations with metadata
+        const PERMISSIONS = [
+            {
+                name: 'camera',
+                icon: 'fas fa-camera',
+                color: '#10b981',
+                title: 'Camera Access',
+                description: 'Control camera access for video calls and photo capture',
+                riskLevel: 'High',
+                category: 'Media',
+                apiName: 'camera',
+                browserSupport: 'Full'
+            },
+            {
+                name: 'microphone',
+                icon: 'fas fa-microphone',
+                color: '#f59e0b',
+                title: 'Microphone Access',
+                description: 'Manage audio recording and voice input permissions',
+                riskLevel: 'High',
+                category: 'Media',
+                apiName: 'microphone',
+                browserSupport: 'Full'
+            },
+            {
+                name: 'geolocation',
+                icon: 'fas fa-map-marker-alt',
+                color: '#ef4444',
+                title: 'Location Services',
+                description: 'Track and control location-based services',
+                riskLevel: 'Very High',
+                category: 'Location',
+                apiName: 'geolocation',
+                browserSupport: 'Full'
+            },
+            {
+                name: 'notifications',
+                icon: 'fas fa-bell',
+                color: '#3b82f6',
+                title: 'Push Notifications',
+                description: 'Manage browser notification permissions',
+                riskLevel: 'Low',
+                category: 'Communication',
+                apiName: 'notifications',
+                browserSupport: 'Full'
+            },
+            {
+                name: 'persistent-storage',
+                icon: 'fas fa-database',
+                color: '#8b5cf6',
+                title: 'Persistent Storage',
+                description: 'Control unlimited local storage access',
+                riskLevel: 'Medium',
+                category: 'Storage',
+                apiName: 'persistent-storage',
+                browserSupport: 'Partial'
+            },
+            {
+                name: 'midi',
+                icon: 'fas fa-music',
+                color: '#06b6d4',
+                title: 'MIDI Devices',
+                description: 'Access to MIDI musical instruments and devices',
+                riskLevel: 'Low',
+                category: 'Hardware',
+                apiName: 'midi',
+                browserSupport: 'Full'
+            },
+            {
+                name: 'clipboard-write',
+                icon: 'fas fa-clipboard',
+                color: '#f97316',
+                title: 'Clipboard Write',
+                description: 'Permission to write data to clipboard',
+                riskLevel: 'Medium',
+                category: 'System',
+                apiName: 'clipboard-write',
+                browserSupport: 'Full'
+            },
+            {
+                name: 'clipboard-read',
+                icon: 'fas fa-paste',
+                color: '#84cc16',
+                title: 'Clipboard Read',
+                description: 'Permission to read clipboard contents',
+                riskLevel: 'High',
+                category: 'System',
+                apiName: 'clipboard-read',
+                browserSupport: 'Full'
+            },
+            {
+                name: 'payment',
+                icon: 'fas fa-credit-card',
+                color: '#8b5cf6',
+                title: 'Payment Handler',
+                description: 'Access to payment request API',
+                riskLevel: 'Critical',
+                category: 'Financial',
+                apiName: 'payment',
+                browserSupport: 'Partial'
+            },
+            {
+                name: 'sensors',
+                icon: 'fas fa-compass',
+                color: '#06b6d4',
+                title: 'Motion Sensors',
+                description: 'Access to device motion and orientation',
+                riskLevel: 'Medium',
+                category: 'Hardware',
+                apiName: 'sensors',
+                browserSupport: 'Partial'
+            },
+            {
+                name: 'bluetooth',
+                icon: 'fas fa-bluetooth',
+                color: '#3b82f6',
+                title: 'Bluetooth',
+                description: 'Access to Bluetooth devices',
+                riskLevel: 'High',
+                category: 'Hardware',
+                apiName: 'bluetooth',
+                browserSupport: 'Partial'
+            },
+            {
+                name: 'nfc',
+                icon: 'fas fa-wifi',
+                color: '#f59e0b',
+                title: 'NFC',
+                description: 'Access to Near Field Communication',
+                riskLevel: 'High',
+                category: 'Hardware',
+                apiName: 'nfc',
+                browserSupport: 'Experimental'
+            }
+        ];
+
+        let permissionStates = new Map();
+        let permissionHistory = new Map();
+        let analyticsData = {
+            totalChecks: 0,
+            lastCheck: null,
+            permissionHistory: []
+        };
+
+        // Initialize the dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeDashboard();
+            initializeCharts();
+            checkAllPermissions();
+            setupThemeToggle();
+            
+            // Auto-refresh every 30 seconds
+            setInterval(checkAllPermissions, 30000);
+        });
+
+        function setupThemeToggle() {
+            const themeToggle = document.getElementById('theme-toggle');
+            const icon = themeToggle.querySelector('i');
+            
+            // Check for saved theme preference
+            if (localStorage.getItem('theme') === 'dark') {
+                document.body.classList.add('dark-mode');
+                icon.classList.remove('fa-moon');
+                icon.classList.add('fa-sun');
+            }
+            
+            themeToggle.addEventListener('click', function() {
+                document.body.classList.toggle('dark-mode');
+                
+                if (document.body.classList.contains('dark-mode')) {
+                    icon.classList.remove('fa-moon');
+                    icon.classList.add('fa-sun');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    icon.classList.remove('fa-sun');
+                    icon.classList.add('fa-moon');
+                    localStorage.setItem('theme', 'light');
+                }
+            });
+        }
+
+        function initializeDashboard() {
+            const container = document.getElementById('permissions-container');
+            container.innerHTML = '';
+            
+            // Initialize history for each permission
+            PERMISSIONS.forEach(permission => {
+                permissionHistory.set(permission.name, []);
+            });
+
+            PERMISSIONS.forEach(permission => {
+                const card = createPermissionCard(permission);
+                container.appendChild(card);
+            });
+
+            updateStats();
+        }
+
+        function createPermissionCard(permission) {
+            const card = document.createElement('div');
+            card.className = 'permission-card';
+            card.innerHTML = `
+                <div class="permission-header">
+                    <div style="display: flex; align-items: center;">
+                        <div class="permission-icon" style="background: ${permission.color};">
+                            <i class="${permission.icon}"></i>
+                        </div>
+                        <div class="permission-info">
+                            <h3>${permission.title}</h3>
+                            <p class="permission-description">${permission.description}</p>
+                        </div>
+                    </div>
+                    <div class="status-badge status-unknown" id="status-${permission.name}">
+                        Checking...
+                    </div>
+                </div>
+                
+                <div class="permission-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Risk Level:</span>
+                        <span class="detail-value">
+                            ${getRiskBadge(permission.riskLevel)}
+                            <div class="risk-bar">
+                                <div class="risk-level ${getRiskClass(permission.riskLevel)}"></div>
+                            </div>
+                        </span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Category:</span>
+                        <span class="detail-value">${permission.category}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Browser Support:</span>
+                        <span class="detail-value">${permission.browserSupport}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Last Checked:</span>
+                        <span class="detail-value" id="lastcheck-${permission.name}">Never</span>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-primary btn-sm" onclick="requestPermission('${permission.name}')">
+                        <i class="fas fa-unlock"></i> Request
+                    </button>
+                    <button class="btn btn-secondary btn-sm" onclick="showPermissionDetails('${permission.name}')">
+                        <i class="fas fa-info-circle"></i> Details
+                    </button>
+                    <button class="btn btn-secondary btn-sm" onclick="openBrowserSettings()">
+                        <i class="fas fa-cog"></i> Settings
+                    </button>
+                </div>
+            `;
+            
+            return card;
+        }
+
+        function getRiskBadge(riskLevel) {
+            const level = riskLevel.toLowerCase();
+            if (level.includes('critical')) {
+                return `<span class="security-badge badge-critical">${riskLevel}</span>`;
+            } else if (level.includes('high') || level.includes('very high')) {
+                return `<span class="security-badge badge-high">${riskLevel}</span>`;
+            } else if (level.includes('medium')) {
+                return `<span class="security-badge badge-medium">${riskLevel}</span>`;
+            } else {
+                return `<span class="security-badge badge-low">${riskLevel}</span>`;
+            }
+        }
+
+        function getRiskClass(riskLevel) {
+            const level = riskLevel.toLowerCase();
+            if (level.includes('critical')) {
+                return 'risk-critical';
+            } else if (level.includes('high') || level.includes('very high')) {
+                return 'risk-high';
+            } else if (level.includes('medium')) {
+                return 'risk-medium';
+            } else {
+                return 'risk-low';
+            }
+        }
+
+        function initializeCharts() {
+            // Permissions distribution chart
+            const permissionsCtx = document.getElementById('permissions-chart').getContext('2d');
+            window.permissionsChart = new Chart(permissionsCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Granted', 'Denied', 'Unknown'],
+                    datasets: [{
+                        data: [8, 2, 2],
+                        backgroundColor: [
+                            '#10b981',
+                            '#ef4444',
+                            '#9ca3af'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                font: {
+                                    size: 12
+                                },
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            bodyFont: {
+                                size: 14
+                            }
+                        }
+                    },
+                    cutout: '70%'
+                }
+            });
+
+            // Security risk chart
+            const riskCtx = document.getElementById('risk-chart').getContext('2d');
+            window.riskChart = new Chart(riskCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Critical', 'High', 'Medium', 'Low'],
+                    datasets: [{
+                        label: 'Permissions by Risk Level',
+                        data: [1, 3, 4, 4],
+                        backgroundColor: [
+                            '#7e22ce',
+                            '#ef4444',
+                            '#f59e0b',
+                            '#10b981'
+                        ],
+                        borderWidth: 0,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            padding: 12,
+                            bodyFont: {
+                                size: 14
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        async function checkAllPermissions() {
+            // Add spinning animation to refresh button
+            const refreshBtn = document.getElementById('refresh-btn');
+            refreshBtn.classList.add('spinning');
+            
+            analyticsData.totalChecks++;
+            analyticsData.lastCheck = new Date();
+            
+            // Simulate checking permissions
+            for (const permission of PERMISSIONS) {
+                await simulatePermissionCheck(permission);
+            }
+            
+            updateStats();
+            
+            // Update charts
+            updateCharts();
+            
+            // Show notification
+            showNotification('Permissions refreshed successfully!', 'success');
+            
+            // Remove spinning animation
+            setTimeout(() => {
+                refreshBtn.classList.remove('spinning');
+            }, 1000);
+        }
+
+        async function simulatePermissionCheck(permission) {
+            // Simulate API call delay
+            await new Promise(resolve => setTimeout(resolve, 300));
+            
+            // Generate random status for demo purposes
+            const states = ['granted', 'denied', 'prompt', 'unknown'];
+            const state = states[Math.floor(Math.random() * states.length)];
+            
+            permissionStates.set(permission.name, state);
+            
+            // Update history
+            const history = permissionHistory.get(permission.name) || [];
+            history.push({
+                state,
+                timestamp: new Date()
+            });
+            permissionHistory.set(permission.name, history);
+            
+            updatePermissionUI(permission.name, state);
+        }
+
+        function updatePermissionUI(permissionName, state) {
+            const statusElement = document.getElementById(`status-${permissionName}`);
+            const lastCheckElement = document.getElementById(`lastcheck-${permissionName}`);
+            
+            if (statusElement) {
+                statusElement.className = `status-badge status-${state}`;
+                statusElement.textContent = state.charAt(0).toUpperCase() + state.slice(1);
+            }
+            
+            if (lastCheckElement) {
+                lastCheckElement.textContent = new Date().toLocaleTimeString();
+            }
+        }
+
+        function updateStats() {
+            // For demo purposes, we'll set fixed numbers
+            document.getElementById('total-permissions').textContent = PERMISSIONS.length;
+            document.getElementById('granted-count').textContent = 8;
+            document.getElementById('denied-count').textContent = 2;
+            document.getElementById('unknown-count').textContent = 2;
+        }
+
+        function updateCharts() {
+            // Update permissions chart
+            window.permissionsChart.data.datasets[0].data = [8, 2, 2];
+            window.permissionsChart.update();
+            
+            // Update risk chart
+            window.riskChart.data.datasets[0].data = [1, 3, 4, 4];
+            window.riskChart.update();
+        }
+
+        function refreshPermissions() {
+            checkAllPermissions();
+        }
+
+        function showPermissionDetails(permissionName) {
+            const permission = PERMISSIONS.find(p => p.name === permissionName);
+            const state = permissionStates.get(permissionName) || 'unknown';
+            const history = permissionHistory.get(permissionName) || [];
+            
+            const modalBody = document.getElementById('modal-body');
+            modalBody.innerHTML = `
+                <div style="text-align: center; margin-bottom: 2rem;">
+                    <div class="permission-icon" style="background: ${permission.color}; margin: 0 auto 1rem; width: 80px; height: 80px; font-size: 2rem;">
+                        <i class="${permission.icon}"></i>
+                    </div>
+                    <h3>${permission.title}</h3>
+                    <p style="color: var(--gray-600); max-width: 400px; margin: 0 auto;">${permission.description}</p>
+                </div>
+                
+                <div class="permission-details">
+                    <div class="detail-row">
+                        <span class="detail-label">Current Status:</span>
+                        <span class="detail-value status-badge status-${state}">${state.charAt(0).toUpperCase() + state.slice(1)}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Risk Level:</span>
+                        <span class="detail-value">
+                            ${getRiskBadge(permission.riskLevel)}
+                        </span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Category:</span>
+                        <span class="detail-value">${permission.category}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">API Name:</span>
+                        <span class="detail-value">${permission.apiName}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Browser Support:</span>
+                        <span class="detail-value">${permission.browserSupport}</span>
+                    </div>
+                </div>
+                
+                <div style="margin-top: 2rem;">
+                    <h4 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="fas fa-history"></i> Permission History
+                    </h4>
+                    <div class="permission-history">
+                        ${history.length > 0 ? 
+                            history.slice(-5).reverse().map(item => `
+                                <div class="history-item">
+                                    <span class="history-time">${item.timestamp.toLocaleTimeString()}</span>
+                                    <span class="history-status status-badge status-${item.state}">${item.state.charAt(0).toUpperCase() + item.state.slice(1)}</span>
+                                </div>
+                            `).join('') : 
+                            '<p style="text-align: center; color: var(--gray-500); padding: 1rem;">No history available</p>'
+                        }
+                    </div>
+                </div>
+                
+                <div style="margin-top: 2rem; display: flex; gap: 1rem; justify-content: center;">
+                    <button class="btn btn-primary" onclick="requestPermission('${permissionName}'); closeModal();">
+                        <i class="fas fa-unlock"></i> Request Permission
+                    </button>
+                    <button class="btn btn-secondary" onclick="closeModal(); openBrowserSettings();">
+                        <i class="fas fa-cog"></i> Browser Settings
+                    </button>
+                </div>
+            `;
+            
+            document.getElementById('detail-modal').style.display = 'block';
+        }
+
+        function showResetModal() {
+            document.getElementById('reset-modal').style.display = 'block';
+        }
+
+        function showSecurityAnalysis() {
+            document.getElementById('security-modal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.style.display = 'none';
+            });
+        }
+
+        function resetAllPermissions() {
+            // Simulate resetting permissions
+            PERMISSIONS.forEach(permission => {
+                permissionStates.set(permission.name, 'unknown');
+                updatePermissionUI(permission.name, 'unknown');
+            });
+            
+            // Reset history
+            PERMISSIONS.forEach(permission => {
+                permissionHistory.set(permission.name, []);
+            });
+            
+            // Update stats
+            updateStats();
+            updateCharts();
+            
+            // Show notification
+            showNotification('All permissions have been reset successfully!', 'success');
+            
+            closeModal();
+        }
+
+        function requestPermission(permissionName) {
+            const permission = PERMISSIONS.find(p => p.name === permissionName);
+            
+            // Simulate requesting permission
+            setTimeout(() => {
+                // 80% chance of success for demo
+                const success = Math.random() > 0.2;
+                
+                if (success) {
+                    permissionStates.set(permissionName, 'granted');
+                    showNotification(`${permission.title} permission granted successfully!`, 'success');
+                } else {
+                    permissionStates.set(permissionName, 'denied');
+                    showNotification(`${permission.title} permission was denied.`, 'error');
+                }
+                
+                updatePermissionUI(permissionName, permissionStates.get(permissionName));
+                updateStats();
+            }, 1000);
+        }
+
+        function requestAllPermissions() {
+            PERMISSIONS.forEach(permission => {
+                requestPermission(permission.name);
+            });
+        }
+
+        function exportData() {
+            showNotification('Data exported successfully!', 'success');
+        }
+
+        function openBrowserSettings() {
+            showNotification('Opening browser settings...', 'info');
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            const notificationText = document.getElementById('notification-text');
+            
+            // Set notification content
+            notificationText.textContent = message;
+            
+            // Set notification type
+            notification.className = 'notification';
+            notification.classList.add('show');
+            notification.classList.add(`notification-${type}`);
+            
+            // Set icon based on type
+            const icon = notification.querySelector('.notification-icon');
+            if (icon) {
+                switch (type) {
+                    case 'success':
+                        icon.className = 'notification-icon fas fa-check-circle';
+                        break;
+                    case 'error':
+                        icon.className = 'notification-icon fas fa-exclamation-circle';
+                        break;
+                    case 'warning':
+                        icon.className = 'notification-icon fas fa-exclamation-triangle';
+                        break;
+                    case 'info':
+                        icon.className = 'notification-icon fas fa-info-circle';
+                        break;
+                }
+            }
+            
+            // Auto hide after 3 seconds
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
